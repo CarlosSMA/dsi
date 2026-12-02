@@ -74,8 +74,6 @@ export default function NotificationsScreen() {
   const carregarDados = useCallback(async (bairro: string | null, isRefresh = false) => {
     if (isRefresh) {
       setAtualizando(true);
-    } else {
-      setCarregandoDados(true);
     }
 
     try {
@@ -98,8 +96,36 @@ export default function NotificationsScreen() {
   }, []);
 
   useEffect(() => {
-    carregarDados(bairroSelecionado);
-  }, [bairroSelecionado, carregarDados]);
+    let cancelled = false;
+
+    async function syncBairro() {
+      try {
+        const lista = await NotificacaoManager.listar(bairroSelecionado);
+        if (cancelled) return;
+        setNotificacoes(lista);
+
+        if (bairroSelecionado) {
+          const resumo = await NotificacaoManager.obterResumoBairro(bairroSelecionado);
+          if (cancelled) return;
+          setResumoBairro(resumo);
+        } else {
+          setResumoBairro(null);
+          setEstatisticasGerais(NotificacaoManager.obterEstatisticasGerais());
+        }
+      } catch (error) {
+        console.error('Erro ao carregar notificações por bairro:', error);
+      } finally {
+        if (!cancelled) {
+          setCarregandoDados(false);
+        }
+      }
+    }
+
+    syncBairro();
+    return () => {
+      cancelled = true;
+    };
+  }, [bairroSelecionado]);
 
   const notificacoesExibidas = useMemo(() => {
     if (categoriaSelecionada === 'todas') {
@@ -115,6 +141,7 @@ export default function NotificationsScreen() {
   }
 
   function handleSelectBairro(bairro: string | null) {
+    setCarregandoDados(true);
     setBairroSelecionado(bairro);
     setModalBairrosVisivel(false);
     setTermoBuscaBairro('');

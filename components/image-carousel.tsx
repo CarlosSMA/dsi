@@ -14,8 +14,6 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppColors } from '@/constants/theme';
-
 interface ImageCarouselProps {
   images?: string[];
   height?: number;
@@ -64,12 +62,14 @@ export function ImageCarousel({
           </View>
         </Pressable>
 
-        <FullscreenViewer
-          visible={fullscreenVisible}
-          images={validImages}
-          initialIndex={fullscreenIndex}
-          onClose={() => setFullscreenVisible(false)}
-        />
+        {fullscreenVisible ? (
+          <FullscreenViewer
+            visible={fullscreenVisible}
+            images={validImages}
+            initialIndex={fullscreenIndex}
+            onClose={() => setFullscreenVisible(false)}
+          />
+        ) : null}
       </>
     );
   }
@@ -159,12 +159,14 @@ export function ImageCarousel({
       </View>
 
       {/* Visualizador Fullscreen ao Clicar na Imagem */}
-      <FullscreenViewer
-        visible={fullscreenVisible}
-        images={validImages}
-        initialIndex={fullscreenIndex}
-        onClose={() => setFullscreenVisible(false)}
-      />
+      {fullscreenVisible ? (
+        <FullscreenViewer
+          visible={fullscreenVisible}
+          images={validImages}
+          initialIndex={fullscreenIndex}
+          onClose={() => setFullscreenVisible(false)}
+        />
+      ) : null}
     </>
   );
 }
@@ -179,10 +181,6 @@ interface FullscreenViewerProps {
 function FullscreenViewer({ visible, images, initialIndex, onClose }: FullscreenViewerProps) {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const screenWidth = Dimensions.get('window').width;
-
-  React.useEffect(() => {
-    setCurrentIndex(initialIndex);
-  }, [initialIndex, visible]);
 
   if (!visible) return null;
 
