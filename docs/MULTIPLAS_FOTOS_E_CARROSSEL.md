@@ -48,12 +48,12 @@ export class Denuncia implements Denuncia {
 }
 ```
 
-### 2.2. Camada de Armazenamento em Lote (`src/services/photo-service.ts`)
+### 2.2. Camada de Armazenamento em Lote (`src/services/photo-service.ts` e `src/services/supabase.ts`)
 
-O serviço de fotos foi enriquecido com métodos assíncronos em lote para o **Supabase Storage**:
+O acesso ao **Supabase Storage** foi estruturado em classes orientadas a objetos (`SupabaseService` e `PhotoStorageService`):
 
-* `uploadMultipleReportPhotos(photos, userId, reportId)`: Faz o upload paralelo de até 4 fotos para o bucket `photos`, gerando URLs assinadas de acesso seguro.
-* `removeMultipleReportPhotos(paths)`: Garante a integridade transacional, removendo fotos órfãs caso ocorra falha na persistência do Firestore.
+* `PhotoStorageService.uploadMultipleReportPhotos(photos, userId, reportId)`: Faz o upload paralelo de até 4 fotos para o bucket `photos`, gerando URLs assinadas de acesso seguro.
+* `PhotoStorageService.removeMultipleReportPhotos(paths)`: Garante a integridade transacional, removendo fotos órfãs caso ocorra falha na persistência do Firestore.
 
 ### 2.3. Persistência Híbrida e Retrocompatibilidade (`src/services/denuncia-service.ts` e `denuncias-consulta-service.ts`)
 

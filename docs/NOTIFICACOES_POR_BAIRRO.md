@@ -77,14 +77,17 @@ export interface ResumoBairroEpidemiologico {
 
 ---
 
-## 4. Camada de Serviços (`src/services/notification-service.ts`)
+## 4. Camada de Domínio e Serviços (`src/models/Notificacao.ts`)
 
-A lógica de negócios foi completamente desacoplada da interface visual:
+A lógica de negócios foi encapsulada em classes orientadas a objetos (POO), desacoplada da interface visual:
 
-* `listarNotificacoes(filtroBairro?, filtroCategoria?)`: Consulta os alertas epidemiológicos com filtros por bairro e categoria temática, retornando lista ordenada por recência cronológica.
-* `obterResumoBairro(nomeBairro)`: Calcula o score de risco, total de alertas, estimativa de casos e o IIP específico daquele bairro ou microrregião.
-* `listarBairrosRecife()`: Retorna os 94 bairros oficiais do Recife em ordem alfabética com contadores de alertas ativos para preencher o seletor modal.
-* `obterEstatisticasGerais()`: Consolida métricas municipais (total de alertas, bairros em alerta alto, mutirões ativos) para a visão geral da capital.
+* `Notificacao`: Classe de domínio que encapsula os dados do alerta epidemiológico, verificação de criticidade (`ehRiscoAlto()`, `ehMutirao()`), filtragem por bairro/categoria e metadados visuais (`obterConfigVisual()`).
+* `ResumoBairro`: Classe de domínio para o panorama epidemiológico de cada bairro e apresentação do badge de risco (`obterBadgeRisco()`).
+* `NotificacaoManager`:
+  * `NotificacaoManager.listar(filtroBairro?, filtroCategoria?)`: Consulta os alertas epidemiológicos com filtros por bairro e categoria temática, retornando instâncias de `Notificacao` ordenadas por recência cronológica.
+  * `NotificacaoManager.obterResumoBairro(nomeBairro)`: Retorna uma instância de `ResumoBairro` com score de risco, total de alertas, estimativa de casos e o IIP específico daquele bairro ou microrregião.
+  * `NotificacaoManager.listarBairrosRecife()`: Retorna os 94 bairros oficiais do Recife em ordem alfabética com contadores de alertas ativos para preencher o seletor modal.
+  * `NotificacaoManager.obterEstatisticasGerais()`: Consolida métricas municipais (total de alertas, bairros em alerta alto, mutirões ativos) para a visão geral da capital.
 
 ---
 
