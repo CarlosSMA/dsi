@@ -18,19 +18,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppColors, Fonts } from '@/constants/theme';
 import { useAuth } from '@/src/contexts/auth-context';
 import {
-  listarNotificacoes,
-  obterResumoBairro,
-  listarBairrosRecife,
-  obterEstatisticasGerais,
-  type BairroOpcao,
+  Notificacao,
+  NotificacaoManager,
+  ResumoBairro,
   type EstatisticasGeraisNotificacoes,
-} from '@/src/services/notification-service';
-import type {
-  NotificacaoBairro,
-  ResumoBairroEpidemiologico,
-  CategoriaNotificacao,
-  NivelRiscoEpidemiologico,
-} from '@/src/types';
+} from '@/src/models/Notificacao';
+import type { CategoriaNotificacao } from '@/src/types';
 
 interface CategoriaFiltroOpcao {
   chave: CategoriaNotificacao | 'todas';
@@ -51,12 +44,12 @@ export default function NotificationsScreen() {
   const { usuario, carregando: carregandoAuth } = useAuth();
   const router = useRouter();
 
-  const [notificacoes, setNotificacoes] = useState<NotificacaoBairro[]>([]);
+  const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
   const [bairroSelecionado, setBairroSelecionado] = useState<string | null>(null);
   const [categoriaSelecionada, setCategoriaSelecionada] = useState<CategoriaNotificacao | 'todas'>(
     'todas'
   );
-  const [resumoBairro, setResumoBairro] = useState<ResumoBairroEpidemiologico | null>(null);
+  const [resumoBairro, setResumoBairro] = useState<ResumoBairro | null>(null);
   const [estatisticasGerais, setEstatisticasGerais] =
     useState<EstatisticasGeraisNotificacoes | null>(null);
 
@@ -66,7 +59,7 @@ export default function NotificationsScreen() {
   const [modalBairrosVisivel, setModalBairrosVisivel] = useState<boolean>(false);
   const [termoBuscaBairro, setTermoBuscaBairro] = useState<string>('');
 
-  const todosBairros = useMemo(() => listarBairrosRecife(), []);
+  const todosBairros = useMemo(() => NotificacaoManager.listarBairrosRecife(), []);
 
   const bairrosFiltrados = useMemo(() => {
     if (!termoBuscaBairro.trim()) {
@@ -86,15 +79,15 @@ export default function NotificationsScreen() {
     }
 
     try {
-      const lista = await listarNotificacoes(bairro);
+      const lista = await NotificacaoManager.listar(bairro);
       setNotificacoes(lista);
 
       if (bairro) {
-        const resumo = await obterResumoBairro(bairro);
+        const resumo = await NotificacaoManager.obterResumoBairro(bairro);
         setResumoBairro(resumo);
       } else {
         setResumoBairro(null);
-        setEstatisticasGerais(obterEstatisticasGerais());
+        setEstatisticasGerais(NotificacaoManager.obterEstatisticasGerais());
       }
     } catch (error) {
       console.error('Erro ao carregar notificações por bairro:', error);
@@ -112,7 +105,7 @@ export default function NotificationsScreen() {
     if (categoriaSelecionada === 'todas') {
       return notificacoes;
     }
-    return notificacoes.filter((n) => n.categoria === categoriaSelecionada);
+    return notificacoes.filter((n) => n.possuiCategoria(categoriaSelecionada));
   }, [notificacoes, categoriaSelecionada]);
 
   const unreadCount = notificacoesExibidas.filter((item) => !readIds.includes(item.id)).length;
@@ -207,7 +200,7 @@ export default function NotificationsScreen() {
           <View style={styles.epidemiologyCard}>
             <View style={styles.cardHeaderRow}>
               <View style={styles.riskBadgeContainer}>
-                <RiskBadge nivel={resumoBairro.nivelRisco} />
+                <RiskBadge resumo={resumoBairro} />
               </View>
               <Text style={styles.rpaBadgeText}>{resumoBairro.rpa}</Text>
             </View>
@@ -481,23 +474,11 @@ export default function NotificationsScreen() {
 }
 
 interface RiskBadgeProps {
-  nivel: NivelRiscoEpidemiologico;
+  resumo: ResumoBairro;
 }
 
-function RiskBadge({ nivel }: RiskBadgeProps) {
-  let bg = '#FEF2F2';
-  let color = '#EF4444';
-  let rotulo = 'Risco Alto';
-
-  if (nivel === 'medio') {
-    bg = '#FEF3C7';
-    color = '#D97706';
-    rotulo = 'Risco Médio';
-  } else if (nivel === 'baixo') {
-    bg = '#ECFDF5';
-    color = '#059669';
-    rotulo = 'Risco Baixo';
-  }
+function RiskBadge({ resumo }: RiskBadgeProps) {
+  const { bg, color, rotulo } = resumo.obterBadgeRisco();
 
   return (
     <View style={[styles.riskBadge, { backgroundColor: bg }]}>
@@ -508,58 +489,13 @@ function RiskBadge({ nivel }: RiskBadgeProps) {
 }
 
 interface NotificationCardProps {
-  item: NotificacaoBairro;
+  item: Notificacao;
   read: boolean;
   onRead: () => void;
 }
 
 function NotificationCard({ item, read, onRead }: NotificationCardProps) {
-  const metaBadgeInfo = useMemo(() => {
-    switch (item.categoria) {
-      case 'alerta_foco':
-        return {
-          icon: 'warning-amber' as const,
-          label: 'Foco de Mosquito',
-          accent: '#EF4444',
-          bg: '#FEE2E2',
-        };
-      case 'mutirao_saude':
-        return {
-          icon: 'campaign' as const,
-          label: 'Mutirão de Saúde',
-          accent: AppColors.actionBlue,
-          bg: '#E0EAFF',
-        };
-      case 'caso_confirmado':
-        return {
-          icon: 'medical-services' as const,
-          label: 'Casos Notificados',
-          accent: '#DC2626',
-          bg: '#FEE2E2',
-        };
-      case 'orientacao_sanitaria':
-        return {
-          icon: 'water-drop' as const,
-          label: 'Prevenção Sanitária',
-          accent: '#059669',
-          bg: '#D1FAE5',
-        };
-      case 'fumace_bloqueio':
-        return {
-          icon: 'cloud-queue' as const,
-          label: 'Aplicação de Fumacê',
-          accent: '#7C3AED',
-          bg: '#EDE9FE',
-        };
-      default:
-        return {
-          icon: 'notifications' as const,
-          label: 'Alerta Sanitário',
-          accent: AppColors.securityBlue,
-          bg: '#E7ECFF',
-        };
-    }
-  }, [item.categoria]);
+  const metaBadgeInfo = useMemo(() => item.obterConfigVisual(), [item]);
 
   return (
     <Pressable
