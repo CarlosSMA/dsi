@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { loginWithCpf, translateFirebaseError } from '@/src/services/auth-service';
+import { AuthService } from '@/src/services/auth-service';
 
 import type { LoginFormData } from './schema';
 
@@ -11,10 +11,10 @@ export function useLogin() {
     setError(null);
 
     try {
-      await loginWithCpf(cpf, senha);
+      await AuthService.loginWithCpf(cpf, senha);
       return true;
     } catch (err) {
-      const errorMessage = translateFirebaseError(err);
+      const errorMessage = AuthService.translateFirebaseError(err);
       setError(errorMessage);
       return false;
     }

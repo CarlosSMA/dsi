@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 
 import { AppAlert } from '@/components/app-alert';
-import { translateFirebaseError } from '@/src/services/auth-service';
+import { AuthService } from '@/src/services/auth-service';
 import { UsuarioManager } from '@/src/models/Usuario';
 import type { Usuario } from '@/src/types';
 
@@ -32,7 +32,7 @@ function mensagemDeErro(error: unknown): string {
     case 'auth/requires-recent-login':
       return 'Por segurança, saia e entre novamente na conta antes de alterar a senha.';
     default:
-      return translateFirebaseError(error);
+      return AuthService.translateFirebaseError(error);
   }
 }
 

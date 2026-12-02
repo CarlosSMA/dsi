@@ -1,9 +1,6 @@
 import { useState } from 'react';
 
-import {
-  sendPasswordResetInstructions,
-  translateFirebaseError,
-} from '@/src/services/auth-service';
+import { AuthService } from '@/src/services/auth-service';
 
 import type { ForgotPasswordFormData } from './forgotPasswordSchema';
 
@@ -16,12 +13,12 @@ export function useForgotPassword() {
     setError(null);
 
     try {
-      const email = await sendPasswordResetInstructions(identificador);
+      const email = await AuthService.sendPasswordResetInstructions(identificador);
       setSuccessEmail(email);
       setIsSuccess(true);
       return true;
     } catch (err) {
-      const errorMessage = translateFirebaseError(err);
+      const errorMessage = AuthService.translateFirebaseError(err);
       setError(errorMessage);
       setIsSuccess(false);
       return false;

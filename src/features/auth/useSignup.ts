@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { registerUser, translateFirebaseError } from '@/src/services/auth-service';
+import { AuthService } from '@/src/services/auth-service';
 
 import type { SignupFormData } from './signupSchema';
 
@@ -11,7 +11,7 @@ export function useSignup() {
     setError(null);
 
     try {
-      await registerUser({
+      await AuthService.registerUser({
         nome: data.nome,
         email: data.email,
         cpf: data.cpf,
@@ -21,7 +21,7 @@ export function useSignup() {
       });
       return true;
     } catch (err) {
-      const errorMessage = translateFirebaseError(err);
+      const errorMessage = AuthService.translateFirebaseError(err);
       setError(errorMessage);
       return false;
     }
