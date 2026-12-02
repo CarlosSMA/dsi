@@ -6,10 +6,7 @@ import { Alert } from 'react-native';
 import { takePhoto } from '@/components/camera';
 import { Gps } from '@/src/lib/gps';
 import { DenunciaManager } from '@/src/models/Denuncia';
-import {
-  removeMultipleReportPhotos,
-  uploadMultipleReportPhotos,
-} from '@/src/services/photo-service';
+import { PhotoStorageService } from '@/src/services/photo-service';
 import type { Usuario } from '@/src/types';
 
 export interface FotoItem {
@@ -129,7 +126,11 @@ export function useRegistrarOcorrencia(usuario: Usuario | null) {
       const reportId = `${usuario.id}-${Date.now()}`;
 
       // Upload assíncrono em lote de todas as fotos para o bucket do Supabase
-      const uploadedPhotos = await uploadMultipleReportPhotos(fotos, usuario.id, reportId);
+      const uploadedPhotos = await PhotoStorageService.uploadMultipleReportPhotos(
+        fotos,
+        usuario.id,
+        reportId
+      );
       const urlsFotos = uploadedPhotos.map((p) => p.url);
       const pathsParaRemocao = uploadedPhotos.map((p) => p.path);
 
@@ -145,7 +146,7 @@ export function useRegistrarOcorrencia(usuario: Usuario | null) {
         });
       } catch (error) {
         // Em caso de falha no Firestore, remove as fotos órfãs do Supabase
-        await removeMultipleReportPhotos(pathsParaRemocao);
+        await PhotoStorageService.removeMultipleReportPhotos(pathsParaRemocao);
         throw error;
       }
 
