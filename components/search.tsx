@@ -2,7 +2,7 @@ import { AppAlert } from "@/components/app-alert";
 import type { MapFocus, MapScope } from "@/constants/map";
 import { styles } from "@/constants/style";
 import { AppColors } from "@/constants/theme";
-import { buscarEndereco } from "@/src/services/geocoding-service";
+import { GeocodingService } from "@/src/services/geocoding-service";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, TextInput, View } from "react-native";
@@ -27,7 +27,7 @@ export function Search({ scope, onResult }: SearchProps) {
     Keyboard.dismiss();
     setIsSearching(true);
     try {
-      const resultado = await buscarEndereco(termo, scope);
+      const resultado = await GeocodingService.buscarEndereco(termo, scope);
 
       if (!resultado) {
         setAlertMessage(`Não encontramos "${termo}" no Recife. O app cobre apenas bairros e ruas do Recife.`);

@@ -1,13 +1,18 @@
 import * as SecureStore from 'expo-secure-store';
 
-export function setSecureItem(key: string, value: string): Promise<void> {
-  return SecureStore.setItemAsync(key, value);
-}
+/**
+ * Armazenamento seguro do aparelho (POO). Só funciona no celular; na web use PreferencesService.
+ */
+export class SecureStorageService {
+  public static get(key: string): Promise<string | null> {
+    return SecureStore.getItemAsync(key);
+  }
 
-export function getSecureItem(key: string): Promise<string | null> {
-  return SecureStore.getItemAsync(key);
-}
+  public static set(key: string, value: string): Promise<void> {
+    return SecureStore.setItemAsync(key, value);
+  }
 
-export function deleteSecureItem(key: string): Promise<void> {
-  return SecureStore.deleteItemAsync(key);
+  public static remove(key: string): Promise<void> {
+    return SecureStore.deleteItemAsync(key);
+  }
 }

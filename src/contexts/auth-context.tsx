@@ -4,8 +4,8 @@ import {
   User as FirebaseUser
 } from 'firebase/auth';
 import { auth } from '../services/firebase';
-import { UsuarioManager } from '../models/Usuario';
-import { Usuario } from '../types';
+import { Usuario, UsuarioManager } from '../models/Usuario';
+import type { Usuario as DadosUsuario } from '../types';
 
 interface AuthContextData {
   usuario: Usuario | null;
@@ -15,7 +15,7 @@ interface AuthContextData {
   loginAnonimo: () => Promise<void>;
   logout: () => Promise<void>;
   // Atualiza os dados do usuário na sessão depois de salvá-los no Firestore.
-  atualizarUsuario: (dados: Partial<Usuario>) => void;
+  atualizarUsuario: (dados: Partial<DadosUsuario>) => void;
 }
 
 const AuthContext = createContext<AuthContextData>({} as AuthContextData);
@@ -44,7 +44,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const dadosUsuario = await UsuarioManager.obterPorId(firebaseUser.uid);
             setUsuario(
               dadosUsuario
-                ? { ...dadosUsuario, email: firebaseUser.email || dadosUsuario.email }
+                ? UsuarioManager.comDados(dadosUsuario, { email: firebaseUser.email || dadosUsuario.email })
                 : UsuarioManager.fromFirebaseUser(firebaseUser)
             );
           } else {
@@ -81,8 +81,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUsuario(null);
   }
 
-  function atualizarUsuario(dados: Partial<Usuario>) {
-    setUsuario((atual) => (atual ? { ...atual, ...dados } : atual));
+  function atualizarUsuario(dados: Partial<DadosUsuario>) {
+    setUsuario((atual) => (atual ? UsuarioManager.comDados(atual, dados) : atual));
   }
 
   return (

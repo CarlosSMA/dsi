@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { calcularRiscoMapa, type RiscoMapa } from '@/src/features/profile/utils/score-priorizacao';
+import { ScoreManager, type RiscoMapa } from '@/src/features/profile/utils/score-priorizacao';
 import { DenunciaManager } from '@/src/models/Denuncia';
 import type { Denuncia } from '@/src/types';
 
@@ -20,5 +20,5 @@ export function useRiscoRegioes(ativo: boolean): RiscoMapa | null {
     });
   }, [ativo]);
 
-  return useMemo(() => (denuncias ? calcularRiscoMapa(denuncias) : null), [denuncias]);
+  return useMemo(() => (denuncias ? ScoreManager.calcularRiscoMapa(denuncias) : null), [denuncias]);
 }

@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/src/contexts/auth-context';
 import { useRegistrarOcorrencia } from '@/src/features/report/useRegistrarOcorrencia';
-import { getPreference, ocultarInstrucoesFotoKey } from '@/src/lib/preferences';
+import { PreferencesService } from '@/src/lib/preferences';
 
 const SIZE = 60;
 
@@ -17,7 +17,7 @@ export function PhotoReportEntry() {
   // Se o usuário marcou "Não mostrar estas instruções novamente", vai direto para a foto.
   async function handlePress() {
     const ocultarInstrucoes = usuario
-      ? await getPreference(ocultarInstrucoesFotoKey(usuario.id)).catch(() => null)
+      ? await PreferencesService.get(PreferencesService.ocultarInstrucoesFotoKey(usuario.id)).catch(() => null)
       : null;
 
     if (ocultarInstrucoes === 'true') {

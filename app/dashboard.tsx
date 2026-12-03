@@ -23,15 +23,7 @@ import { AppColors } from '@/constants/theme';
 import { useAuth } from '@/src/contexts/auth-context';
 import { DenunciaManager } from '@/src/models/Denuncia';
 import type { Denuncia } from '@/src/types';
-import {
-  criarEvolucao,
-  criarPrioridades,
-  criarRankingBairros,
-  evolucaoMaximo,
-  type DashboardStats,
-  INITIAL_STATS,
-  PERIOD_OPTIONS,
-} from '@/src/features/dashboard/dashboard-utils';
+import { DashboardManager, type DashboardStats } from '@/src/features/dashboard/dashboard-utils';
 
 export default function DashboardRoute() {
   const router = useRouter();
@@ -39,7 +31,7 @@ export default function DashboardRoute() {
   const { width } = useWindowDimensions();
   const [denuncias, setDenuncias] = useState<Denuncia[]>([]);
   const [periodo, setPeriodo] = useState<number | null>(7);
-  const [stats, setStats] = useState<DashboardStats>(INITIAL_STATS);
+  const [stats, setStats] = useState<DashboardStats>(DashboardManager.INITIAL_STATS);
   const [carregandoDados, setCarregandoDados] = useState(true);
   const [atualizando, setAtualizando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -56,12 +48,7 @@ export default function DashboardRoute() {
     try {
       const denuncias = await DenunciaManager.listar();
       setDenuncias(denuncias);
-      setStats({
-        total: denuncias.length,
-        pendentes: denuncias.filter(({ statusDenuncia }) => statusDenuncia === 'pendente').length,
-        confirmadas: denuncias.filter(({ statusDenuncia }) => statusDenuncia === 'confirmada').length,
-        rejeitadas: denuncias.filter(({ statusDenuncia }) => statusDenuncia === 'rejeitada').length,
-      });
+      setStats(DashboardManager.calcularStats(denuncias));
     } catch (error) {
       setErro(
         error instanceof Error
@@ -75,11 +62,11 @@ export default function DashboardRoute() {
   }, []);
 
   const evolucao = useMemo(
-    () => criarEvolucao(denuncias, periodo),
+    () => DashboardManager.criarEvolucao(denuncias, periodo),
     [denuncias, periodo]
   );
-  const rankingBairros = useMemo(() => criarRankingBairros(denuncias), [denuncias]);
-  const prioridades = useMemo(() => criarPrioridades(denuncias), [denuncias]);
+  const rankingBairros = useMemo(() => DashboardManager.criarRankingBairros(denuncias), [denuncias]);
+  const prioridades = useMemo(() => DashboardManager.criarPrioridades(denuncias), [denuncias]);
   const statCardWidth = width >= 700 ? '23%' : '48%';
   const summaryCards = [
     { icon: 'assignment', label: 'Total', value: stats.total, color: AppColors.actionBlue, backgroundColor: '#EFF6FF' },
@@ -179,7 +166,7 @@ export default function DashboardRoute() {
           <View style={styles.panel}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               <View style={styles.periodOptions}>
-                {PERIOD_OPTIONS.map((option) => {
+                {DashboardManager.PERIOD_OPTIONS.map((option) => {
                   const selecionado = periodo === option.days;
 
                   return (
@@ -219,7 +206,7 @@ export default function DashboardRoute() {
                         <View
                           style={[
                             styles.bar,
-                            { height: Math.max(8, (item.total / evolucaoMaximo(evolucao)) * 120) },
+                            { height: Math.max(8, (item.total / DashboardManager.evolucaoMaximo(evolucao)) * 120) },
                           ]}
                         />
                         <Text style={styles.barLabel}>{item.label}</Text>

@@ -5,17 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppColors } from '@/constants/theme';
-import {
-  calcularScorePriorizacao,
-  DIAS_CONFIRMADA_RECENTE,
-  DIAS_PENDENTE_ATRASADA,
-  LIMITE_RISCO_ALTO,
-  LIMITE_RISCO_MEDIO,
-  NIVEL_CORES,
-  PESOS,
-  PONTOS_ESCALA,
-  type DistritoScore,
-} from '@/src/features/profile/utils/score-priorizacao';
+import { ScoreManager, type DistritoScore, type NivelRisco } from '@/src/features/profile/utils/score-priorizacao';
 import { DenunciaManager } from '@/src/models/Denuncia';
 import type { Denuncia } from '@/src/types';
 
@@ -26,22 +16,22 @@ const REGRAS_PESO: { icon: IconName; cor: string; titulo: string; descricao: str
     icon: 'check-circle',
     cor: AppColors.highRisk,
     titulo: 'Foco confirmado',
-    descricao: `Denúncia confirmada nos últimos ${DIAS_CONFIRMADA_RECENTE} dias`,
-    peso: PESOS.confirmadaRecente,
+    descricao: `Denúncia confirmada nos últimos ${ScoreManager.DIAS_CONFIRMADA_RECENTE} dias`,
+    peso: ScoreManager.PESOS.confirmadaRecente,
   },
   {
     icon: 'hourglass-bottom',
     cor: AppColors.attention,
     titulo: 'Pendente atrasada',
-    descricao: `Aguardando avaliação há mais de ${DIAS_PENDENTE_ATRASADA} dias`,
-    peso: PESOS.pendenteAtrasada,
+    descricao: `Aguardando avaliação há mais de ${ScoreManager.DIAS_PENDENTE_ATRASADA} dias`,
+    peso: ScoreManager.PESOS.pendenteAtrasada,
   },
   {
     icon: 'schedule',
     cor: AppColors.actionBlue,
     titulo: 'Pendente',
-    descricao: `Aguardando avaliação há até ${DIAS_PENDENTE_ATRASADA} dias`,
-    peso: PESOS.pendente,
+    descricao: `Aguardando avaliação há até ${ScoreManager.DIAS_PENDENTE_ATRASADA} dias`,
+    peso: ScoreManager.PESOS.pendente,
   },
   {
     icon: 'cancel',
@@ -73,7 +63,7 @@ export function ScorePesosScreen() {
     []
   );
 
-  const score = useMemo(() => calcularScorePriorizacao(denuncias ?? []), [denuncias]);
+  const score = useMemo(() => ScoreManager.calcularScore(denuncias ?? []), [denuncias]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -102,7 +92,7 @@ export function ScorePesosScreen() {
             <Text style={styles.summaryLabel}>Score Geral de Risco</Text>
             <Text style={styles.summaryCaption}>Média dos 6 distritos</Text>
           </View>
-          <Text style={[styles.summaryValue, { color: NIVEL_CORES[score.nivelGeral].texto }]}>
+          <Text style={[styles.summaryValue, { color: ScoreManager.NIVEL_CORES[score.nivelGeral].texto }]}>
             {denuncias ? score.geral : '–'}
             <Text style={styles.summaryMax}>/100</Text>
           </Text>
@@ -132,13 +122,13 @@ export function ScorePesosScreen() {
         <View style={styles.panel}>
           <Text style={styles.paragraph}>
             Cada denúncia soma pontos ao distrito (RPA) onde foi registrada. Os pontos viram um risco de 0 a 100%
-            que cresce rápido nos primeiros casos e se aproxima de 100% aos poucos: com {PONTOS_ESCALA} pontos o
-            distrito fica em 63% e, com {PONTOS_ESCALA * 2}, em 86%.
+            que cresce rápido nos primeiros casos e se aproxima de 100% aos poucos: com {ScoreManager.PONTOS_ESCALA} pontos o
+            distrito fica em 63% e, com {ScoreManager.PONTOS_ESCALA * 2}, em 86%.
           </Text>
           <View style={styles.levelsRow}>
-            <NivelChip nivel="baixo" faixa={`0–${LIMITE_RISCO_MEDIO - 1}%`} />
-            <NivelChip nivel="medio" faixa={`${LIMITE_RISCO_MEDIO}–${LIMITE_RISCO_ALTO - 1}%`} />
-            <NivelChip nivel="alto" faixa={`${LIMITE_RISCO_ALTO}–100%`} />
+            <NivelChip nivel="baixo" faixa={`0–${ScoreManager.LIMITE_RISCO_MEDIO - 1}%`} />
+            <NivelChip nivel="medio" faixa={`${ScoreManager.LIMITE_RISCO_MEDIO}–${ScoreManager.LIMITE_RISCO_ALTO - 1}%`} />
+            <NivelChip nivel="alto" faixa={`${ScoreManager.LIMITE_RISCO_ALTO}–100%`} />
           </View>
           <Text style={styles.footnote}>Distritos com risco alto podem receber o despacho de uma equipe de campo.</Text>
         </View>
@@ -161,8 +151,8 @@ export function ScorePesosScreen() {
   );
 }
 
-function NivelChip({ nivel, faixa }: { nivel: keyof typeof NIVEL_CORES; faixa: string }) {
-  const cores = NIVEL_CORES[nivel];
+function NivelChip({ nivel, faixa }: { nivel: NivelRisco; faixa: string }) {
+  const cores = ScoreManager.NIVEL_CORES[nivel];
   return (
     <View style={[styles.levelChip, { backgroundColor: cores.fundo }]}>
       <Text style={[styles.levelChipTitle, { color: cores.texto }]}>{cores.rotulo}</Text>
@@ -172,11 +162,11 @@ function NivelChip({ nivel, faixa }: { nivel: keyof typeof NIVEL_CORES; faixa: s
 }
 
 function DistritoDetalhe({ distrito }: { distrito: DistritoScore }) {
-  const cores = NIVEL_CORES[distrito.nivel];
+  const cores = ScoreManager.NIVEL_CORES[distrito.nivel];
   const parcelas = [
-    { rotulo: 'Confirmadas', qtd: distrito.confirmadasRecentes, peso: PESOS.confirmadaRecente },
-    { rotulo: 'Atrasadas', qtd: distrito.pendentesAtrasadas, peso: PESOS.pendenteAtrasada },
-    { rotulo: 'Pendentes', qtd: distrito.pendentes, peso: PESOS.pendente },
+    { rotulo: 'Confirmadas', qtd: distrito.confirmadasRecentes, peso: ScoreManager.PESOS.confirmadaRecente },
+    { rotulo: 'Atrasadas', qtd: distrito.pendentesAtrasadas, peso: ScoreManager.PESOS.pendenteAtrasada },
+    { rotulo: 'Pendentes', qtd: distrito.pendentes, peso: ScoreManager.PESOS.pendente },
   ];
 
   return (

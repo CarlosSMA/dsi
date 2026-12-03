@@ -74,13 +74,46 @@ export interface DadosCadastraisInput {
 }
 
 export class UsuarioManager {
+  /**
+   * Cria o usuário na classe certa: agentes viram AgenteMunicipalModel; os demais, Usuario.
+   */
+  static criar(dados: IUsuario): Usuario {
+    if (dados.role === 'agente') {
+      return new AgenteMunicipalModel({ ...dados, numero_matricula: dados.numero_matricula ?? '' });
+    }
+    return new Usuario(dados);
+  }
+
+  /**
+   * Devolve um novo usuário com os dados alterados, sem perder a classe.
+   */
+  static comDados(usuario: Usuario, dados: Partial<IUsuario>): Usuario {
+    return UsuarioManager.criar({ ...usuario, ...dados });
+  }
+
+  // Lê os campos vindos do Firestore, com valores padrão para os que faltarem.
+  private static fromDados(id: string, email: string, dados: Record<string, unknown>): Usuario {
+    const texto = (valor: unknown) => (typeof valor === 'string' ? valor : undefined);
+
+    return UsuarioManager.criar({
+      id,
+      nome: texto(dados.nome) || 'Usuário',
+      email,
+      role: dados.role === 'agente' ? 'agente' : 'cidadao',
+      cpf: texto(dados.cpf),
+      numero_matricula: texto(dados.numero_matricula),
+      dataNascimento: texto(dados.dataNascimento),
+      telefone: texto(dados.telefone),
+    });
+  }
+
   static async login(email: string, senha: string): Promise<void> {
     await signInWithEmailAndPassword(auth, email, senha);
   }
 
   static async cadastro(email: string, senha: string, nome: string): Promise<Usuario> {
     const cred = await createUserWithEmailAndPassword(auth, email, senha);
-    const novoUsuario = new Usuario({
+    const novoUsuario = UsuarioManager.criar({
       id: cred.user.uid,
       nome,
       email,
@@ -109,41 +142,15 @@ export class UsuarioManager {
     }
 
     const data = snapshot.data();
-    return new Usuario({
-      id,
-      nome: typeof data.nome === 'string' && data.nome ? data.nome : 'Usuário',
-      email: typeof data.email === 'string' ? data.email : '',
-      role: data.role === 'agente' ? 'agente' : 'cidadao',
-      cpf: typeof data.cpf === 'string' ? data.cpf : undefined,
-      numero_matricula: typeof data.numero_matricula === 'string'
-        ? data.numero_matricula
-        : undefined,
-      dataNascimento: typeof data.dataNascimento === 'string'
-        ? data.dataNascimento
-        : undefined,
-      telefone: typeof data.telefone === 'string' ? data.telefone : undefined,
-    });
+    return UsuarioManager.fromDados(id, typeof data.email === 'string' ? data.email : '', data);
   }
 
   static fromFirebaseUser(firebaseUser: FirebaseUser, dados?: Record<string, unknown>): Usuario {
     if (dados) {
-      return new Usuario({
-        id: firebaseUser.uid,
-        nome: typeof dados.nome === 'string' && dados.nome ? dados.nome : 'Usuário',
-        email: firebaseUser.email || '',
-        role: dados.role === 'agente' ? 'agente' : 'cidadao',
-        cpf: typeof dados.cpf === 'string' ? dados.cpf : undefined,
-        numero_matricula: typeof dados.numero_matricula === 'string'
-          ? dados.numero_matricula
-          : undefined,
-        dataNascimento: typeof dados.dataNascimento === 'string'
-          ? dados.dataNascimento
-          : undefined,
-        telefone: typeof dados.telefone === 'string' ? dados.telefone : undefined,
-      });
+      return UsuarioManager.fromDados(firebaseUser.uid, firebaseUser.email || '', dados);
     }
 
-    return new Usuario({
+    return UsuarioManager.criar({
       id: firebaseUser.uid,
       nome: firebaseUser.isAnonymous
         ? 'Cidadão Anônimo'

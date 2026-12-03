@@ -15,12 +15,7 @@ import { Image } from 'expo-image';
 import { AppColors, Fonts } from '@/constants/theme';
 import { useAuth } from '@/src/contexts/auth-context';
 import { useRegistrarOcorrencia } from '@/src/features/report/useRegistrarOcorrencia';
-import {
-  getPreference,
-  ocultarInstrucoesFotoKey,
-  removePreference,
-  setPreference,
-} from '@/src/lib/preferences';
+import { PreferencesService } from '@/src/lib/preferences';
 
 export default function PhotoReportScreen() {
   const router = useRouter();
@@ -39,7 +34,7 @@ export default function PhotoReportScreen() {
 
   useEffect(() => {
     if (!usuario) return;
-    getPreference(ocultarInstrucoesFotoKey(usuario.id))
+    PreferencesService.get(PreferencesService.ocultarInstrucoesFotoKey(usuario.id))
       .then((valor) => setOcultarInstrucoes(valor === 'true'))
       .catch(() => setOcultarInstrucoes(false));
   }, [usuario]);
@@ -57,8 +52,8 @@ export default function PhotoReportScreen() {
   function alternarOcultarInstrucoes() {
     const novoValor = !ocultarInstrucoes;
     setOcultarInstrucoes(novoValor);
-    const chave = ocultarInstrucoesFotoKey(userId);
-    (novoValor ? setPreference(chave, 'true') : removePreference(chave)).catch((error) =>
+    const chave = PreferencesService.ocultarInstrucoesFotoKey(userId);
+    (novoValor ? PreferencesService.set(chave, 'true') : PreferencesService.remove(chave)).catch((error) =>
       console.error('Erro ao salvar preferência das instruções:', error)
     );
   }

@@ -12,13 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppColors } from '@/constants/theme';
-import {
-  calcularScorePriorizacao,
-  LIMITE_RISCO_ALTO,
-  LIMITE_RISCO_MEDIO,
-  NIVEL_CORES,
-  type DistritoScore,
-} from '@/src/features/profile/utils/score-priorizacao';
+import { ScoreManager, type DistritoScore } from '@/src/features/profile/utils/score-priorizacao';
 import { DenunciaManager } from '@/src/models/Denuncia';
 import type { Denuncia, Usuario } from '@/src/types';
 import { useAuth } from '@/src/contexts/auth-context';
@@ -61,7 +55,7 @@ export function PrefeituraProfileView({ usuario }: PrefeituraProfileViewProps) {
     };
   }, [denuncias]);
 
-  const score = useMemo(() => calcularScorePriorizacao(denuncias ?? []), [denuncias]);
+  const score = useMemo(() => ScoreManager.calcularScore(denuncias ?? []), [denuncias]);
   const distritosExibidos = score.distritos.slice(0, DISTRITOS_EXIBIDOS);
 
   function handleDispatchDistrict(districtName: string) {
@@ -164,7 +158,7 @@ export function PrefeituraProfileView({ usuario }: PrefeituraProfileViewProps) {
           <View style={styles.scoreSummary}>
             <View style={styles.scoreTopRow}>
               <Text style={styles.scoreLabel}>Score Geral de Risco</Text>
-              <Text style={[styles.scoreValue, { color: NIVEL_CORES[score.nivelGeral].texto }]}>
+              <Text style={[styles.scoreValue, { color: ScoreManager.NIVEL_CORES[score.nivelGeral].texto }]}>
                 {denuncias ? `${score.geral}/100` : '–/100'}
               </Text>
             </View>
@@ -304,19 +298,19 @@ export function PrefeituraProfileView({ usuario }: PrefeituraProfileViewProps) {
 
 // Barra do score geral: preenche até o valor, verde até o limite de risco médio, azul até o alto e vermelho acima.
 function ScoreBar({ valor }: { valor: number }) {
-  const verde = Math.min(valor, LIMITE_RISCO_MEDIO);
-  const azul = Math.min(Math.max(valor - LIMITE_RISCO_MEDIO, 0), LIMITE_RISCO_ALTO - LIMITE_RISCO_MEDIO);
-  const vermelho = Math.max(valor - LIMITE_RISCO_ALTO, 0);
+  const verde = Math.min(valor, ScoreManager.LIMITE_RISCO_MEDIO);
+  const azul = Math.min(Math.max(valor - ScoreManager.LIMITE_RISCO_MEDIO, 0), ScoreManager.LIMITE_RISCO_ALTO - ScoreManager.LIMITE_RISCO_MEDIO);
+  const vermelho = Math.max(valor - ScoreManager.LIMITE_RISCO_ALTO, 0);
 
   return (
     <View
       style={styles.progressBarContainer}
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: valor }}>
-      {verde > 0 && <View style={[styles.progressSegment, { flex: verde, backgroundColor: NIVEL_CORES.baixo.cor }]} />}
-      {azul > 0 && <View style={[styles.progressSegment, { flex: azul, backgroundColor: NIVEL_CORES.medio.cor }]} />}
+      {verde > 0 && <View style={[styles.progressSegment, { flex: verde, backgroundColor: ScoreManager.NIVEL_CORES.baixo.cor }]} />}
+      {azul > 0 && <View style={[styles.progressSegment, { flex: azul, backgroundColor: ScoreManager.NIVEL_CORES.medio.cor }]} />}
       {vermelho > 0 && (
-        <View style={[styles.progressSegment, { flex: vermelho, backgroundColor: NIVEL_CORES.alto.cor }]} />
+        <View style={[styles.progressSegment, { flex: vermelho, backgroundColor: ScoreManager.NIVEL_CORES.alto.cor }]} />
       )}
       {valor < 100 && <View style={{ flex: 100 - valor }} />}
     </View>
@@ -324,7 +318,7 @@ function ScoreBar({ valor }: { valor: number }) {
 }
 
 function DistritoRow({ distrito, onDispatch }: { distrito: DistritoScore; onDispatch: () => void }) {
-  const cores = NIVEL_CORES[distrito.nivel];
+  const cores = ScoreManager.NIVEL_CORES[distrito.nivel];
 
   return (
     <View style={[styles.districtCard, { borderLeftColor: cores.cor }]}>
