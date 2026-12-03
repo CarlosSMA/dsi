@@ -4,7 +4,7 @@
 import type { NivelRisco } from '@/src/features/profile/utils/score-priorizacao';
 
 const svg = (corpo: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 10 104 104" width="32" height="32">${corpo}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 10 104 104" width="17" height="17">${corpo}</svg>`;
 
 export const MOSQUITO_SVG: Record<NivelRisco, string> = {
   baixo: svg(

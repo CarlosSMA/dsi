@@ -1,4 +1,4 @@
-import { areaDoBairro, findBairro } from '@/constants/map';
+import { areaDoBairro, findBairro, type MapCoordinate } from '@/constants/map';
 import { RECIFE_BAIRROS, type RecifeBairro } from '@/constants/recife-bairros';
 import { RECIFE_MICRORREGIOES } from '@/constants/recife-microrregioes';
 import type { Denuncia } from '@/src/types';
@@ -40,11 +40,22 @@ export interface ScorePriorizacao {
   totalConsideradas: number;
 }
 
+// Uma denúncia não rejeitada no mapa, com o nível de risco do bairro dela.
+export interface DenunciaMapa {
+  id: string;
+  bairro: string;
+  nivel: NivelRisco;
+  posicao: MapCoordinate;
+  criadaEm: number;
+}
+
 export interface RiscoMapa {
   // Nível de cada uma das 12 regiões do mapa, pelo código da região.
   areas: Map<string, NivelRisco>;
   // Nível de cada bairro com pelo menos uma denúncia não rejeitada, pelo nome do bairro.
   bairros: Map<string, NivelRisco>;
+  // Todas as denúncias não rejeitadas, para desenhar um mosquito por denúncia.
+  denuncias: DenunciaMapa[];
 }
 
 type TipoContagem = 'confirmadasRecentes' | 'pendentes' | 'pendentesAtrasadas';
@@ -186,6 +197,7 @@ export class ScoreManager {
   public static calcularRiscoMapa(denuncias: Denuncia[], agora = Date.now()): RiscoMapa {
     const porArea = new Map(RECIFE_MICRORREGIOES.map(({ codigo }) => [codigo, new ContagemRisco()]));
     const porBairro = new Map<string, ContagemRisco>();
+    const localizadas: { denuncia: Denuncia; bairro: RecifeBairro }[] = [];
 
     for (const denuncia of denuncias) {
       const bairro = ScoreManager.bairroDaDenuncia(denuncia);
@@ -193,6 +205,7 @@ export class ScoreManager {
 
       const contagemBairro = porBairro.get(bairro.nome) ?? new ContagemRisco();
       porBairro.set(bairro.nome, contagemBairro);
+      localizadas.push({ denuncia, bairro });
 
       const tipo = ScoreManager.tipoDaDenuncia(denuncia, agora);
       if (!tipo) continue;
@@ -204,6 +217,16 @@ export class ScoreManager {
     return {
       areas: new Map([...porArea].map(([codigo, contagem]) => [codigo, contagem.nivel])),
       bairros: new Map([...porBairro].map(([nome, contagem]) => [nome, contagem.nivel])),
+      denuncias: localizadas.map(({ denuncia, bairro }) => ({
+        id: denuncia.id,
+        bairro: bairro.nome,
+        nivel: porBairro.get(bairro.nome)!.nivel,
+        // Se o ponto cair fora dos bairros mapeados, usa o centro do bairro informado.
+        posicao: findBairro(denuncia.localizacao)
+          ? denuncia.localizacao
+          : { latitude: bairro.label[1], longitude: bairro.label[0] },
+        criadaEm: denuncia.dataCriacao.getTime(),
+      })),
     };
   }
 }

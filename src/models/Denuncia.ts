@@ -276,11 +276,16 @@ export class DenunciaManager {
     return onSnapshot(
       collection(db, 'denuncias'),
       (snapshot) => {
-        try {
-          onChange(DenunciaManager.ordenar(snapshot.docs.map((item) => DenunciaManager.fromSnapshot(item))));
-        } catch (error) {
-          onError(error instanceof Error ? error : new Error(String(error)));
-        }
+        // Uma denúncia com dados inválidos é ignorada, sem derrubar as outras.
+        const denuncias = snapshot.docs.flatMap((item) => {
+          try {
+            return [DenunciaManager.fromSnapshot(item)];
+          } catch (error) {
+            console.warn('Denúncia ignorada:', error);
+            return [];
+          }
+        });
+        onChange(DenunciaManager.ordenar(denuncias));
       },
       onError
     );
@@ -363,7 +368,8 @@ export class DenunciaManager {
   }
 
   private static fromSnapshot(snapshot: DocumentSnapshot<DocumentData>): Denuncia {
-    const data = snapshot.data();
+    // Denúncia recém-enviada ainda não tem a data do servidor; usa a estimativa até ele confirmar.
+    const data = snapshot.data({ serverTimestamps: 'estimate' });
     const denunciaId = snapshot.id;
 
     if (!data) {

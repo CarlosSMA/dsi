@@ -36,7 +36,8 @@ import {
   type MapScope,
 } from '@/constants/map';
 import { AppColors } from '@/constants/theme';
-import type { NivelRisco, RiscoMapa } from '@/src/features/profile/utils/score-priorizacao';
+import { DenunciasMapa } from '@/src/features/map/denuncias-mapa';
+import type { DenunciaMapa, NivelRisco, RiscoMapa } from '@/src/features/profile/utils/score-priorizacao';
 import { Gps } from '@/src/lib/gps';
 
 interface MapSurfaceProps {
@@ -50,9 +51,9 @@ interface MapSurfaceProps {
   onSelectRisco?: (bairro: string) => void;
 }
 
-// Bolinha do mosquito (mesmo visual do components/mosquito-badge.tsx), acima do nome da região.
+// Bolinha do mosquito de uma denúncia (mesmo visual do components/mosquito-badge.tsx).
 const riscoBadgeHtml = (nivel: NivelRisco) =>
-  `<div style="position:absolute;transform:translate(-50%,calc(-100% - 12px));width:40px;height:40px;box-sizing:border-box;border-radius:20px;border:3px solid #1A1A1A;background:${RISCO_AREA_ESTILO[nivel].badge};display:flex;align-items:center;justify-content:center;cursor:pointer">${MOSQUITO_SVG[nivel]}</div>`;
+  `<div style="position:absolute;transform:translate(-50%,-50%);width:${DenunciasMapa.TAMANHO_PX}px;height:${DenunciasMapa.TAMANHO_PX}px;box-sizing:border-box;border-radius:50%;border:2px solid #1A1A1A;background:${RISCO_AREA_ESTILO[nivel].badge};display:flex;align-items:center;justify-content:center;cursor:pointer">${MOSQUITO_SVG[nivel]}</div>`;
 
 // Espaço livre para a busca no topo e para o card e o botão de foto embaixo.
 const PADDING_TOP_LEFT: [number, number] = [48, 140];
@@ -97,7 +98,7 @@ export default function MapSurface({ focus, scope, onSelectArea, risco, onSelect
   const updateDetailRef = useRef<(() => void) | null>(null);
   const onSelectAreaRef = useRef(onSelectArea);
   const microPolygonsRef = useRef(new Map<string, Polygon>());
-  const riscoMarkersRef = useRef<{ area: string | undefined; marker: Marker }[]>([]);
+  const riscoMarkersRef = useRef<{ denuncia: DenunciaMapa; marker: Marker }[]>([]);
   const onSelectRiscoRef = useRef(onSelectRisco);
   const [isReady, setIsReady] = useState(false);
 
@@ -255,9 +256,17 @@ export default function MapSurface({ focus, scope, onSelectArea, risco, onSelect
         const visible = !showsDetail && area.area !== openArea;
         show(area.marker, visible && labelFits(area.nome, area.lonSpan * pxPerDegree));
       }
-      // As bolinhas do mosquito só aparecem nos bairros da região aberta.
-      for (const bolinha of riscoMarkersRef.current) {
-        show(bolinha.marker, openArea !== undefined && bolinha.area === openArea);
+      // Os mosquitos aparecem sempre, e são afastados de novo a cada zoom.
+      const denuncias = riscoMarkersRef.current.map(({ denuncia }) => denuncia);
+      const posicoes = new Map(
+        DenunciasMapa.posicionar(denuncias, scope, 1 / pxPerDegree).map(({ id, posicao }) => [id, posicao])
+      );
+      for (const { denuncia, marker } of riscoMarkersRef.current) {
+        const posicao = posicoes.get(denuncia.id);
+        if (posicao) {
+          marker.setLatLng([posicao.latitude, posicao.longitude]);
+        }
+        show(marker, posicao !== undefined);
       }
       for (const bairro of bairros) {
         const visible = showsDetail || (openArea !== undefined && bairro.area === openArea);
@@ -276,7 +285,7 @@ export default function MapSurface({ focus, scope, onSelectArea, risco, onSelect
   }, [scope, isReady]);
 
   // Cor de cada região conforme o risco de dengue: verde (baixo), amarelo (médio) ou vermelho (alto).
-  // Também prepara a bolinha do mosquito dos bairros com denúncias; clicar nela mostra o aviso do bairro.
+  // Também prepara o mosquito de cada denúncia; clicar nela mostra o aviso do bairro.
   useEffect(() => {
     const L = leafletRef.current;
     const base = baseRef.current;
@@ -294,18 +303,14 @@ export default function MapSurface({ focus, scope, onSelectArea, risco, onSelect
     }
 
     riscoMarkersRef.current.forEach(({ marker }) => base.removeLayer(marker));
-    riscoMarkersRef.current = RECIFE_BAIRROS.flatMap((bairro) => {
-      const nivel = risco?.bairros.get(bairro.nome);
-      if (!nivel) {
-        return [];
-      }
-      const marker = L.marker([bairro.label[1], bairro.label[0]], {
-        icon: L.divIcon({ html: riscoBadgeHtml(nivel), className: '', iconSize: [0, 0] }),
+    riscoMarkersRef.current = (risco?.denuncias ?? []).map((denuncia) => {
+      const marker = L.marker([denuncia.posicao.latitude, denuncia.posicao.longitude], {
+        icon: L.divIcon({ html: riscoBadgeHtml(denuncia.nivel), className: '', iconSize: [0, 0] }),
         keyboard: false,
         zIndexOffset: 1000,
       });
-      marker.on('click', () => onSelectRiscoRef.current?.(bairro.nome));
-      return [{ area: areaDoBairro(bairro.nome), marker }];
+      marker.on('click', () => onSelectRiscoRef.current?.(denuncia.bairro));
+      return { denuncia, marker };
     });
     updateDetailRef.current?.();
   }, [risco, scope, isReady]);

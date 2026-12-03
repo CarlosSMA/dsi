@@ -36,6 +36,7 @@ import {
   type MapScope,
 } from '@/constants/map';
 import { AppColors } from '@/constants/theme';
+import { DenunciasMapa } from '@/src/features/map/denuncias-mapa';
 import type { NivelRisco, RiscoMapa } from '@/src/features/profile/utils/score-priorizacao';
 import { Gps } from '@/src/lib/gps';
 
@@ -93,6 +94,7 @@ export default function MapSurface({ focus, scope, onSelectArea, risco, onSelect
   const visibleBairros = showsBairroDetail
     ? BAIRRO_SHAPES
     : BAIRRO_SHAPES.filter((bairro) => openArea && bairro.area === openArea);
+  const mosquitos = DenunciasMapa.posicionar(risco?.denuncias ?? [], scope, visibleDelta / screenWidth);
   const visibleAreas = showsBairroDetail ? [] : MICRO_SHAPES.filter((micro) => micro.id !== openArea);
   const fits = (area: { nome: string; lonSpan: number }) =>
     labelFits(area.nome, (area.lonSpan / visibleDelta) * screenWidth);
@@ -230,20 +232,16 @@ export default function MapSurface({ focus, scope, onSelectArea, risco, onSelect
           </Marker>
         ))}
 
-        {/* Com uma região aberta, a bolinha do mosquito aparece sobre os bairros dela que tiveram denúncias,
-            com a expressão do risco de cada bairro. */}
-        {visibleBairros.map((bairro) => {
-          const nivel = openArea && bairro.area === openArea ? risco?.bairros.get(bairro.nome) : undefined;
-          return nivel ? (
-            // Recria o marcador quando o nível muda, para o mapa redesenhar a imagem nova.
-            <RiscoMarker
-              key={`risco-${bairro.id}-${nivel}`}
-              coordinate={bairro.label}
-              nivel={nivel}
-              onPress={() => onSelectRisco?.(bairro.nome)}
-            />
-          ) : null;
-        })}
+        {/* Cada denúncia vira um mosquito, com a expressão do risco do bairro dela. */}
+        {mosquitos.map(({ id, bairro, nivel, posicao }) => (
+          // Recria o marcador quando o nível muda, para o mapa redesenhar a imagem nova.
+          <RiscoMarker
+            key={`risco-${id}-${nivel}`}
+            coordinate={posicao}
+            nivel={nivel}
+            onPress={() => onSelectRisco?.(bairro)}
+          />
+        ))}
 
         {focus?.outline?.map((ring, index) => (
           <Polygon
@@ -287,26 +285,26 @@ interface RiscoMarkerProps {
 function RiscoMarker({ coordinate, nivel, onPress }: RiscoMarkerProps) {
   // O marcador acompanha a imagem só até ela carregar; depois fica parado, para não pesar no mapa.
   const [tracks, setTracks] = useState(true);
+  const [imagemCarregada, setImagemCarregada] = useState(false);
 
-  // Garantia caso o aviso de carregamento da imagem não chegue.
+  // Espera um pouco depois de a imagem carregar: parar na hora podia deixar a bolinha vazia.
+  // O prazo maior é a garantia caso o aviso de carregamento não chegue.
   useEffect(() => {
-    const id = setTimeout(() => setTracks(false), 1500);
+    const id = setTimeout(() => setTracks(false), imagemCarregada ? 500 : 5000);
     return () => clearTimeout(id);
-  }, []);
+  }, [imagemCarregada]);
 
   return (
     <Marker
       coordinate={coordinate}
-      // Fica acima do nome da região: no Android pelo anchor, no Apple Maps pelo centerOffset.
-      anchor={{ x: 0.5, y: 1.35 }}
-      centerOffset={{ x: 0, y: -34 }}
+      anchor={{ x: 0.5, y: 0.5 }}
       tracksViewChanges={tracks}
       zIndex={6}
       onPress={(event) => {
         event.stopPropagation();
         onPress();
       }}>
-      <MosquitoBadge nivel={nivel} onLoad={() => setTracks(false)} />
+      <MosquitoBadge nivel={nivel} onLoad={() => setImagemCarregada(true)} />
     </Marker>
   );
 }
